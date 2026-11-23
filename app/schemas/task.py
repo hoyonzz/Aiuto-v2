@@ -47,7 +47,7 @@ class TaskUpdate(BaseModel):
     )
     status: TaskStatus | None = Field(
         default=None,
-        description="수정할 작업상태(TODO, IN_PROGRESS, DONE)"
+        description="수정할 상태(TODO, IN_PROGRESS, DONE)"
     )
     @model_validator(mode="after")
     def reject_null_for_required(self) -> "TaskUpdate":
