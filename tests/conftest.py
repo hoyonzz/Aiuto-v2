@@ -62,3 +62,43 @@ def fake_llm(monkeypatch):
         return fake
     monkeypatch.setattr(tasks, "get_llm_client", give_fake)
     return fake
+
+# ---------Task API테스트(11/25)---------
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.core.security import create_access_token
+from app.models.task import Task
+from app.enums import Intent
+
+@pytest.fixture(scope="session")
+def client(migrated_db):
+    with TestClient(app) as c:
+        yield c
+
+@pytest.fixture
+def a_task(clean_db):
+    with get_sync_db() as session:
+        user_a = User(email="a@test.com", password_hash="x")
+        user_b = User(email="b@test.com", password_hash="x")
+        session.add_all([user_a, user_b])
+        session.flush()
+
+        task = Task(user_id=user_a.id, title="포트폴리오 정리")
+        session.add(task)
+        session.flush()
+
+        job = AiJob(
+            user_id = user_a.id,
+            raw_text = "토요일까지 포트폴리오 정리하기",
+            status = AiJobStatus.SUCCESS,
+            intent=Intent.TASK,
+            result_ref_type="task",
+            result_ref_id=task.id,
+        )
+        session.add(job)
+        session.flush()
+
+        ids = {"a":user_a.id, "b":user_b.id, "task":task.id, "job":job.id}
+
+    return ids
