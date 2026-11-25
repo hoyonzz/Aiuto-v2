@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 
 # app
-from app.api.v1.endpoints import auth, ai
+from app.api.v1.endpoints import auth, ai, tasks
 
 
 
@@ -17,6 +17,12 @@ app.include_router(
     ai.router,
     prefix="/api/v1/ai",
     tags=["AI Jobs"],
+)
+
+app.include_router(
+    tasks.router,
+    prefix="/api/v1/tasks",
+    tags=["Tasks"],
 )
 
 @app.get("/health")
