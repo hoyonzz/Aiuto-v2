@@ -64,12 +64,12 @@ def test_other_user_cannot_patch(client, a_schedule):
         headers=auth_header(a_schedule['b'])
     )
     assert res.status_code == 404
-    assert_a_schedule_unchanged
+    assert_a_schedule_unchanged(client, a_schedule)
 
 def test_other_user_cannot_delete(client, a_schedule):
     res = client.delete(f"{BASE}/{a_schedule['schedule']}", headers=auth_header(a_schedule['b']))
     assert res.status_code == 404
-    assert_a_schedule_unchanged
+    assert_a_schedule_unchanged(client, a_schedule)
 
 def test_other_user_list_is_empty(client, a_schedule):
     res = client.get(BASE, headers=auth_header(a_schedule['b']))
