@@ -67,7 +67,6 @@ def fake_llm(monkeypatch):
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.core.security import create_access_token
 from app.models.task import Task
 from app.enums import Intent
 
@@ -101,4 +100,39 @@ def a_task(clean_db):
 
         ids = {"a":user_a.id, "b":user_b.id, "task":task.id, "job":job.id}
 
+    return ids
+
+from datetime import datetime, timezone
+from app.models.schedule import Schedule
+
+
+
+@pytest.fixture
+def a_schedule(clean_db):
+    with get_sync_db() as session:
+        user_a = User(email="a@test.com", password_hash="x")
+        user_b = User(email="b@test.com", password_hash="x")
+        session.add_all([user_a, user_b])
+        session.flush()
+
+        schedule = Schedule(
+            user_id = user_a.id,
+            title = "치과 예약",
+            start_at=datetime(2026, 11, 27, 6, 0, tzinfo=timezone.utc),
+        )
+        session.add(schedule)
+        session.flush()
+
+        job = AiJob(
+            user_id = user_a.id,
+            raw_text="내일 오후 3시 치과 예약",
+            status=AiJobStatus.SUCCESS,
+            intent=Intent.SCHEDULE,
+            result_ref_type="schedule",
+            result_ref_id=schedule.id,
+        )
+        session.add(job)
+        session.flush()
+
+        ids = {"a": user_a.id, "b": user_b.id, "schedule": schedule.id, "job": job.id}
     return ids
