@@ -136,3 +136,34 @@ def a_schedule(clean_db):
 
         ids = {"a": user_a.id, "b": user_b.id, "schedule": schedule.id, "job": job.id}
     return ids
+
+from app.models.memo import Memo
+
+@pytest.fixture
+def a_memo(clean_db):
+    with get_sync_db() as session:
+        user_a = User(email="a@test.com", password_hash="x")
+        user_b = User(email="b@test.com", password_hash="x")
+        session.add_all([user_a, user_b])
+        session.flush()
+
+        memo = Memo(
+            user_id = user_a.id,
+            content = "오늘 회의 결정: 예산 300만",
+        )
+        session.add(memo)
+        session.flush()
+
+        job = AiJob(
+            user_id = user_a.id,
+            raw_text="오늘 회의 결정: 예산 300만",
+            status=AiJobStatus.SUCCESS,
+            intent=Intent.MEMO,
+            result_ref_type="memo",
+            result_ref_id=memo.id,
+        )
+        session.add(job)
+        session.flush()
+
+        ids = {"a": user_a.id, "b": user_b.id, "memo": memo.id, "job": job.id}
+    return ids
