@@ -3,10 +3,12 @@ from fastapi import FastAPI
 
 # app
 from app.api.v1.endpoints import auth, ai, tasks, schedules, memos
+from app.core.errors import register_exception_handlers
 
 
 
 app = FastAPI(title="Aiuto V2 API", version="1.0.0")
+register_exception_handlers(app)
 
 app.include_router(
     auth.router,
