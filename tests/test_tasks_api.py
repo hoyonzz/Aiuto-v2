@@ -1,5 +1,7 @@
-from datetime import datetime
+from datetime import datetime, date
 
+from app.core.db import get_sync_db
+from app.models.task import Task
 from app.core.security import create_access_token
 
 BASE = "/api/v1/tasks"
@@ -105,4 +107,16 @@ def test_delete_my_task_clears_job_ref(client, a_task):
     job = client.get(f"/api/v1/ai/jobs/{a_task['job']}", headers=headers).json()
     assert job["result_ref_type"] == "task"
     assert job["result_ref_id"] is None
-     
+
+# 마감일 빠른 순, 마감 없는 할 일은 맨 아래 테스트
+def test_list_orders_by_due_date_nulls_last(client, a_task):
+    with get_sync_db() as session:
+        session.add_all([
+            Task(user_id=a_task["a"], title="보고서", due_date=date(2026, 12, 3)),
+            Task(user_id=a_task["a"], title="장보기", due_date=date(2026, 12, 1)),
+        ])
+
+    res = client.get(BASE, headers=auth_header(a_task["a"]))
+    assert res.status_code == 200
+    titles = [t["title"] for t in res.json()]
+    assert titles == ["장보기", "보고서", "포트폴리오 정리"]

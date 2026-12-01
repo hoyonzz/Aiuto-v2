@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
+from app.core.db import get_sync_db
+from app.models.schedule import Schedule
 from app.core.security import create_access_token
 
 
@@ -87,3 +89,28 @@ def test_delete_my_schedule_clears_job_ref(client, a_schedule):
     job = client.get(f"/api/v1/ai/jobs/{a_schedule['job']}", headers=headers).json()
     assert job["result_ref_type"] == "schedule"
     assert job["result_ref_id"] is None
+
+    # past옵션 테스트
+def test_list_past_shows_only_past(client, a_schedule):
+    res = client.get(
+        BASE,
+        params={"past": "true"},
+        headers=auth_header(a_schedule["a"]),
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body) == 1
+    assert body[0]["id"] == str(a_schedule["past_schedule"])
+
+# 일정 날짜순 테스트
+def test_list_upcoming_ordered_by_start_at(client, a_schedule):
+    now = datetime.now(timezone.utc)
+    with get_sync_db() as session:
+        session.add_all([
+            Schedule(user_id=a_schedule["a"], title="여행", start_at=now + timedelta(days=3)),
+            Schedule(user_id=a_schedule["a"], title="면접", start_at=now + timedelta(days=2)),
+        ])
+    res = client.get(BASE, headers=auth_header(a_schedule["a"]))
+    assert res.status_code == 200
+    titles = [s["title"] for s in res.json()]
+    assert titles == ["치과 예약", "면접", "여행"]

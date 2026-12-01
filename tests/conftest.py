@@ -102,7 +102,7 @@ def a_task(clean_db):
 
     return ids
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from app.models.schedule import Schedule
 
 
@@ -115,12 +115,18 @@ def a_schedule(clean_db):
         session.add_all([user_a, user_b])
         session.flush()
 
+        now = datetime.now(timezone.utc)
         schedule = Schedule(
             user_id = user_a.id,
             title = "치과 예약",
-            start_at=datetime(2026, 11, 27, 6, 0, tzinfo=timezone.utc),
+            start_at=now + timedelta(days=1),
         )
-        session.add(schedule)
+        past_schedule = Schedule(
+            user_id = user_a.id,
+            title = "지난 회의",
+            start_at=now - timedelta(days=1),
+        )
+        session.add_all([schedule, past_schedule])
         session.flush()
 
         job = AiJob(
@@ -134,7 +140,7 @@ def a_schedule(clean_db):
         session.add(job)
         session.flush()
 
-        ids = {"a": user_a.id, "b": user_b.id, "schedule": schedule.id, "job": job.id}
+        ids = {"a": user_a.id, "b": user_b.id, "schedule": schedule.id, "past_schedule": past_schedule.id, "job": job.id}
     return ids
 
 from app.models.memo import Memo
