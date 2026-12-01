@@ -1,0 +1,12 @@
+# 이미지에 복사하지 않을 것
+.env
+venv/
+.git/
+.github/
+__pycache__/
+**/__pycache__/
+*.pyc
+tests/
+archive/
+docs/
+*.md
