@@ -120,3 +120,19 @@ def test_list_orders_by_due_date_nulls_last(client, a_task):
     assert res.status_code == 200
     titles = [t["title"] for t in res.json()]
     assert titles == ["장보기", "보고서", "포트폴리오 정리"]
+
+# limit의 경계값 테스트
+def test_list_limit_bounds(client, a_task):
+    headers = auth_header(a_task["a"])
+    assert client.get(BASE, params={'limit': 100}, headers=headers).status_code==200
+
+    for bad in (101, 0):
+        res = client.get(BASE, params={'limit': bad}, headers=headers)
+        assert res.status_code == 422
+        assert res.json()["details"][0]["field"] == "limit"
+
+# offset 경계값 테스트(음수)
+def test_list_negative_offset_is_422(client, a_task):
+    res = client.get(BASE, params={"offset": -1}, headers=auth_header(a_task["a"]))
+    assert res.status_code == 422
+    assert res.json()["details"][0]["field"] == "offset"
