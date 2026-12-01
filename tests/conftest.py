@@ -62,3 +62,114 @@ def fake_llm(monkeypatch):
         return fake
     monkeypatch.setattr(tasks, "get_llm_client", give_fake)
     return fake
+
+# ---------Task API테스트(11/25)---------
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.models.task import Task
+from app.enums import Intent
+
+@pytest.fixture(scope="session")
+def client(migrated_db):
+    with TestClient(app) as c:
+        yield c
+
+@pytest.fixture
+def a_task(clean_db):
+    with get_sync_db() as session:
+        user_a = User(email="a@test.com", password_hash="x")
+        user_b = User(email="b@test.com", password_hash="x")
+        session.add_all([user_a, user_b])
+        session.flush()
+
+        task = Task(user_id=user_a.id, title="포트폴리오 정리")
+        session.add(task)
+        session.flush()
+
+        job = AiJob(
+            user_id = user_a.id,
+            raw_text = "토요일까지 포트폴리오 정리하기",
+            status = AiJobStatus.SUCCESS,
+            intent=Intent.TASK,
+            result_ref_type="task",
+            result_ref_id=task.id,
+        )
+        session.add(job)
+        session.flush()
+
+        ids = {"a":user_a.id, "b":user_b.id, "task":task.id, "job":job.id}
+
+    return ids
+
+from datetime import datetime, timezone, timedelta
+from app.models.schedule import Schedule
+
+
+
+@pytest.fixture
+def a_schedule(clean_db):
+    with get_sync_db() as session:
+        user_a = User(email="a@test.com", password_hash="x")
+        user_b = User(email="b@test.com", password_hash="x")
+        session.add_all([user_a, user_b])
+        session.flush()
+
+        now = datetime.now(timezone.utc)
+        schedule = Schedule(
+            user_id = user_a.id,
+            title = "치과 예약",
+            start_at=now + timedelta(days=1),
+        )
+        past_schedule = Schedule(
+            user_id = user_a.id,
+            title = "지난 회의",
+            start_at=now - timedelta(days=1),
+        )
+        session.add_all([schedule, past_schedule])
+        session.flush()
+
+        job = AiJob(
+            user_id = user_a.id,
+            raw_text="내일 오후 3시 치과 예약",
+            status=AiJobStatus.SUCCESS,
+            intent=Intent.SCHEDULE,
+            result_ref_type="schedule",
+            result_ref_id=schedule.id,
+        )
+        session.add(job)
+        session.flush()
+
+        ids = {"a": user_a.id, "b": user_b.id, "schedule": schedule.id, "past_schedule": past_schedule.id, "job": job.id}
+    return ids
+
+from app.models.memo import Memo
+
+@pytest.fixture
+def a_memo(clean_db):
+    with get_sync_db() as session:
+        user_a = User(email="a@test.com", password_hash="x")
+        user_b = User(email="b@test.com", password_hash="x")
+        session.add_all([user_a, user_b])
+        session.flush()
+
+        memo = Memo(
+            user_id = user_a.id,
+            content = "오늘 회의 결정: 예산 300만",
+        )
+        session.add(memo)
+        session.flush()
+
+        job = AiJob(
+            user_id = user_a.id,
+            raw_text="오늘 회의 결정: 예산 300만",
+            status=AiJobStatus.SUCCESS,
+            intent=Intent.MEMO,
+            result_ref_type="memo",
+            result_ref_id=memo.id,
+        )
+        session.add(job)
+        session.flush()
+
+        ids = {"a": user_a.id, "b": user_b.id, "memo": memo.id, "job": job.id}
+    return ids

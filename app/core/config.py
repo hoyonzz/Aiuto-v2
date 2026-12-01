@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     llm_chain: str = (
         "gemini:gemini-3.5-flash-lite"
     )
+
+    cors_origins: list[str] = ["http://localhost:5173"]
+    
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

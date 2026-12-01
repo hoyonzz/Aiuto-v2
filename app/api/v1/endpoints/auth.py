@@ -5,6 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 # sqlalchemy
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 # app
 from app.schemas.user import UserCreate, UserResponse
@@ -12,28 +13,37 @@ from app.schemas.token import Token
 from app.core.security import hash_password, create_access_token, verify_password
 from app.models.user import User
 from app.api.deps import get_db
-
-# api
 from app.api.deps import get_current_user
+from app.services.user_service import get_user_by_email
+
 
 router = APIRouter()
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)) -> User:
-    result = await db.execute(select(User).where(User.email==user_in.email))
-    existing_user = result.scalar_one_or_none()
-    
+    existing_user = await get_user_by_email(db, user_in.email)
+
     if existing_user:
-        raise HTTPException(status_code=400, detail='이미 등록된 이메일입니다.')
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="이미 등록된 이메일입니다."
+        )
     
     hash_pw = hash_password(user_in.password)
     new_user = User(email=user_in.email, password_hash=hash_pw)
-
     db.add(new_user)
-    await db.commit()
-    await db.refresh(new_user)
 
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="이미 등록된 이메일입니다.",
+        )
+
+    await db.refresh(new_user)
     return new_user
 
 @router.post("/login", response_model=Token)
