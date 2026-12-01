@@ -1,14 +1,24 @@
 # fastapi
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 # app
 from app.api.v1.endpoints import auth, ai, tasks, schedules, memos
 from app.core.errors import register_exception_handlers
+from app.core.config import get_settings
 
+
+settings = get_settings()
 
 
 app = FastAPI(title="Aiuto V2 API", version="1.0.0")
 register_exception_handlers(app)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 app.include_router(
     auth.router,
