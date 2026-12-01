@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 
 # SQLAlchemy
 from sqlalchemy import select, update
@@ -30,10 +31,18 @@ async def list_user_schedules(
     user_id: uuid.UUID,
     limit: int,
     offset: int,
+    past: bool,
 ) -> list[Schedule]:
+    now = datetime.now(timezone.utc)
     stmt = select(Schedule).where(
         Schedule.user_id == user_id
-    ).order_by(Schedule.start_at.desc(), Schedule.id).limit(limit).offset(offset)
+    )
+    if not past: # 지금 기준으로 오름차순
+        stmt = stmt.where(Schedule.start_at >= now).order_by(Schedule.start_at.asc(), Schedule.id)
+    else:
+        stmt = stmt.where(Schedule.start_at < now).order_by(Schedule.start_at.desc(), Schedule.id)
+    stmt = stmt.limit(limit).offset(offset)
+    
     result = await session.execute(stmt)
     return list(result.scalars().all())
 

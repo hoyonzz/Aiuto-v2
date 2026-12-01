@@ -17,10 +17,11 @@ router = APIRouter()
 async def list_schedules(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    past: bool = Query(default=False, description="False(기본)면 앞으로의 일정, True이면 지난 일정"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ScheduleResponse]:
-    schedules = await list_user_schedules(db, current_user.id, limit=limit, offset=offset)
+    schedules = await list_user_schedules(db, current_user.id, limit=limit, offset=offset, past=past)
     result = []
     for s in schedules:
         result.append(ScheduleResponse.model_validate(s))

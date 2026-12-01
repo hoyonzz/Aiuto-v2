@@ -32,7 +32,7 @@ async def list_user_tasks(
 ) -> list[Task]:
     stmt = select(Task).where(
         Task.user_id == user_id
-    ).order_by(Task.created_at.desc(), Task.id).limit(limit).offset(offset)
+    ).order_by(Task.due_date.asc().nulls_last(), Task.created_at.desc(), Task.id).limit(limit).offset(offset)
     result = await session.execute(stmt)
     return list(result.scalars().all())
     
