@@ -1,5 +1,6 @@
 import os
 os.environ["POSTGRES_DB"] = "aiuto_test"
+os.environ["ALLOW_SIGNUP"] = "true"
 
 import time
 import pytest
