@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timedelta, timezone
 
 # FastAPI
 from fastapi import APIRouter, Depends, status, HTTPException
@@ -8,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 # app
 from app.api.deps import get_current_user, get_db
+from app.core.config import Settings, get_settings
 
 # models
 from app.models.user import User
@@ -16,7 +18,7 @@ from app.models.user import User
 from app.schemas.ai_job import IngestResponse, IngestRequest, JobStatusResponse
 
 # services
-from app.services.ai_job_service import create_and_dispatch, get_job_status
+from app.services.ai_job_service import create_and_dispatch, get_job_status, count_recent_jobs
 
 
 router = APIRouter()
@@ -31,8 +33,16 @@ router = APIRouter()
 async def ingest_text(
     request: IngestRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
 ) -> IngestResponse:
+    since = datetime.now(timezone.utc) - timedelta(hours=1)
+    recent = await count_recent_jobs(db, current_user.id, since)
+    if recent >= settings.llm_hourly_limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
+        )
     job = await create_and_dispatch(
         session=db,
         user_id=current_user.id,

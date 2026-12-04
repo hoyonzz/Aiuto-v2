@@ -1,7 +1,8 @@
 import uuid
+from datetime import datetime
 
 # SQLAlchemy
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # app
@@ -41,3 +42,15 @@ async def get_job_status(
     )
     result = await session.execute(stmt)
     return result.scalar_one_or_none()
+
+async def count_recent_jobs(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    since: datetime,
+) -> int:
+    stmt = select(func.count()).select_from(AiJob).where(
+        AiJob.user_id == user_id,
+        AiJob.created_at >= since,
+    )
+    result = await session.execute(stmt)
+    return result.scalar_one()

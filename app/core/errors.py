@@ -12,6 +12,7 @@ ERROR_CODES = {
     404: "NOT_FOUND",
     405: "METHOD_NOT_ALLOWED", # 허용하지 않은 메서드
     409: "CONFLICT",
+    429: "TOO_MANY_REQUESTS",
 }
 
 async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
