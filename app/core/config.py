@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     allow_signup: bool = False
     # LLM 호출 상한: 계정당 최근 1시간 입력 수 (Gemini 3.5 Flash Lite 무료 RPM 15·RPD 500 기준)
     llm_hourly_limit: int = 15
+    # 전체 계정 합계 상한: 최근 24시간 400
+    llm_total_daily_limit: int = 400
     
     model_config = SettingsConfigDict(
         env_file=".env",

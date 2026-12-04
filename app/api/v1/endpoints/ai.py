@@ -18,7 +18,7 @@ from app.models.user import User
 from app.schemas.ai_job import IngestResponse, IngestRequest, JobStatusResponse
 
 # services
-from app.services.ai_job_service import create_and_dispatch, get_job_status, count_recent_jobs
+from app.services.ai_job_service import create_and_dispatch, get_job_status, count_recent_jobs, count_all_recent_jobs
 
 
 router = APIRouter()
@@ -36,13 +36,24 @@ async def ingest_text(
     current_user: User = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> IngestResponse:
-    since = datetime.now(timezone.utc) - timedelta(hours=1)
-    recent = await count_recent_jobs(db, current_user.id, since)
+    now = datetime.now(timezone.utc)
+    hourly_since = now - timedelta(hours=1)
+    daily_since = now - timedelta(hours=24)
+
+    recent = await count_recent_jobs(db, current_user.id, hourly_since)
     if recent >= settings.llm_hourly_limit:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
         )
+
+    total = await count_all_recent_jobs(db, daily_since)
+    if total >= settings.llm_total_daily_limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="서비스 전체 이용량이 많아 AI 처리를 잠시 멈췄습니다. 나중에 다시 시도해 주세요."
+        )
+    
     job = await create_and_dispatch(
         session=db,
         user_id=current_user.id,

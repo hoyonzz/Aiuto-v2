@@ -54,3 +54,14 @@ async def count_recent_jobs(
     )
     result = await session.execute(stmt)
     return result.scalar_one()
+
+async def count_all_recent_jobs(
+    session: AsyncSession,
+    since: datetime,
+) -> int:
+    # 모든 사용자 합계이기 때문에 user_id 조건을 넣지 않음
+    stmt = select(func.count()).select_from(AiJob).where(
+        AiJob.created_at >= since,
+    )
+    result = await session.execute(stmt)
+    return result.scalar_one()
