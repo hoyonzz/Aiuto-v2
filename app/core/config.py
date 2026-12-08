@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
+from pydantic import Field
 
 
 
@@ -33,9 +34,13 @@ class Settings(BaseSettings):
     # 공개 서버 보호: 기본은 가입 닫음
     allow_signup: bool = False
     # LLM 호출 상한: 계정당 최근 1시간 입력 수 (Gemini 3.5 Flash Lite 무료 RPM 15·RPD 500 기준)
-    llm_hourly_limit: int = 15
+    llm_hourly_limit: int = Field(
+        default=15, ge=1
+    )
     # 전체 계정 합계 상한: 최근 24시간 400
-    llm_total_daily_limit: int = 400
+    llm_total_daily_limit: int = Field(
+        default=400, ge=1
+    )
     
     model_config = SettingsConfigDict(
         env_file=".env",
