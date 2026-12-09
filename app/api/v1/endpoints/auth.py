@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 # app
+from app.core.config import Settings, get_settings
 from app.schemas.user import UserCreate, UserResponse
 from app.schemas.token import Token
 from app.core.security import hash_password, create_access_token, verify_password
@@ -21,7 +22,17 @@ router = APIRouter()
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)) -> User:
+async def register(
+    user_in: UserCreate,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> User:
+    if not settings.allow_signup:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="현재 신규 가입을 받지 않습니다. 데모 계정으로 로그인해 주세요."
+        )
+
     existing_user = await get_user_by_email(db, user_in.email)
 
     if existing_user:

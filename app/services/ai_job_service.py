@@ -1,7 +1,8 @@
 import uuid
+from datetime import datetime
 
 # SQLAlchemy
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # app
@@ -41,3 +42,28 @@ async def get_job_status(
     )
     result = await session.execute(stmt)
     return result.scalar_one_or_none()
+
+async def recent_job_stats(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    since: datetime
+) -> tuple[int, datetime | None]:
+    stmt = select(func.count(), func.min(AiJob.created_at)).where(
+        AiJob.user_id == user_id,
+        AiJob.created_at >= since,
+    )
+    result = await session.execute(stmt)
+    count, oldest = result.one()
+    return count, oldest
+
+async def all_recent_job_stats(
+    session: AsyncSession,
+    since: datetime,
+) -> tuple[int, datetime | None]:
+    # 모든 사용자 합계이기 때문에 user_id 조건을 넣지 않음
+    stmt = select(func.count(), func.min(AiJob.created_at)).select_from(AiJob).where(
+        AiJob.created_at >= since,
+    )
+    result = await session.execute(stmt)
+    count, oldest = result.one()
+    return count, oldest
