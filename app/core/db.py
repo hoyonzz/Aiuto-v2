@@ -17,6 +17,7 @@ settings = get_settings()
 
 engine = create_async_engine(
     settings.database_url,
+    connect_args={"timeout": settings.db_connect_timeout}, # asyncpg 인자이름
 )
 
 AsyncSessionLocal = async_sessionmaker(
@@ -33,6 +34,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 sync_engine= sa.create_engine(
     settings.database_sync_url,
     pool_pre_ping=True,
+    connect_args={"connect_timeout": settings.db_connect_timeout}, # psycopg(libpq) 옵션이름
 )
 
 SyncSessionLocal = sessionmaker(
