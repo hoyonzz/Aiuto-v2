@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     postgres_host: str
     postgres_port: int = 5432
     postgres_db: str
+    # DB 접속 대기 시간(초): DB가 응답하지 않을 때 이 시간 안에 실패. libpq는 2초 미만을 권하지 않음
+    db_connect_timeout: int = Field(default=5, ge=2)
 
     # redis 필드
     redis_host: str
