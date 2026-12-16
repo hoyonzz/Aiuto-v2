@@ -9,15 +9,30 @@ from app.worker.llm.base import ClassificationResult, TransientLLMError, Permane
 from app.worker.llm.time_utils import build_date_anchors, to_utc_iso
 
 
+# 요청 한 번을 15초까지만 기다리고 응답이 없으면 ReadTimeout으로 끊는다.
+REQUEST_TIMEOUT_MS = 15_000
+# 일시적 오류면 1초 -> 2초 쉬고 다시 보냄. 첫 요청 포함 최대 3번.
+RETRY_OPTIONS = types.HttpRetryOptions(
+    attempts=3,
+    initial_delay=1.0,
+    exp_base=2, 
+    max_delay=8.0, 
+    jitter=1.0, 
+    http_status_codes=[408, 429, 500, 502, 503, 504], 
+)
+
 
 class GeminiClient:
     def __init__(self, api_key: str, model: str):
         self.client = genai.Client(
             api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=REQUEST_TIMEOUT_MS,
+                retry_options=RETRY_OPTIONS,
+            ),
         )
         self.model = model
         
-
     def classify(
             self,
             prompt: str, now_iso: str,
