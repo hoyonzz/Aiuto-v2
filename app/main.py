@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 # app
-from app.api.v1.endpoints import auth, ai, tasks, schedules, memos
+from app.api.v1.endpoints import auth, ai, tasks, schedules, memos, convert
 from app.core.errors import register_exception_handlers
 from app.core.config import get_settings
 
@@ -47,6 +47,12 @@ app.include_router(
     memos.router,
     prefix="/api/v1/memos",
     tags=["Memos"],
+)
+
+app.include_router(
+    convert.router,
+    prefix="/api/v1",
+    tags=["Convert"],
 )
 
 @app.get("/health")
