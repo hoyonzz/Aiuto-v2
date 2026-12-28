@@ -33,7 +33,7 @@ flowchart LR
 ## 현재 구현 범위 (2026-12-28)
 
 - **백엔드**: JWT 인증 · 자연어 입력의 비동기 분류(Celery, Gemini 구조화 출력) ·
-  할 일·일정·메모 조회·수정·삭제와 할 일 완료 API · 계정당·전체 LLM 호출 상한(429 + Retry-After) ·
+  할 일·일정·메모 조회·수정·삭제·종류 바꾸기와 할 일 완료 API · 계정당·전체 LLM 호출 상한(429 + Retry-After) ·
   Gemini 재시도와 요청 타임아웃 · pytest + GitHub Actions(테스트가 실패하면 머지 차단)
 - **배포**: AWS Lightsail(서울) · Docker Compose · Nginx(HTTPS, 로그인·입력 속도 제한, 화면 서빙) ·
   매일 자동 백업(DB 덤프 + 서버 스냅샷)
@@ -256,7 +256,7 @@ app/
 ├── enums.py              TaskStatus · Intent · AiJobStatus
 ├── models/               User · AiJob · Task · Schedule · Memo
 ├── schemas/              요청·응답 Pydantic 모델
-├── services/             작업 생성과 큐 전달, 할 일·일정·메모 조회·수정·삭제
+├── services/             작업 생성과 큐 전달, 할 일·일정·메모 조회·수정·삭제·종류 바꾸기
 ├── worker/
 │   ├── celery_app.py     Celery 앱 인스턴스
 │   ├── tasks.py          분류 태스크 (동기 세션 사용)
@@ -357,6 +357,7 @@ PostgreSQL, Redis, **Celery 워커**가 함께 기동된다. 다음 단계로 �
 | `test_duplicate_processing.py` 시나리오 A | 같은 작업을 순차로 두 번 처리해도 메모 1행, LLM 호출 1회 |
 | `test_duplicate_processing.py` 시나리오 B | 두 스레드가 같은 작업을 동시에 처리해도 같은 결과 |
 | `test_tasks_api.py` · `test_schedules_api.py` · `test_memos_api.py` | 목록·조회·수정·삭제·완료, 다른 사용자의 요청은 404, 삭제하면 작업 기록의 참조를 비움 |
+| `test_convert_api.py` | 종류 바꾸기: 동시에 두 번 요청해도 하나만 생김, 실패하면 원래 것이 그대로 남음 |
 | `test_ai_api.py` | 계정당·전체 호출 상한(429)과 Retry-After |
 | `test_auth_api.py` | 가입 닫힘(403), 같은 이메일 중복 가입과 동시 가입(409) |
 | `test_errors_api.py` · `test_cors.py` | 오류 응답 형식, 허용한 출처만 통과 |
@@ -395,6 +396,7 @@ API는 로컬에서, Celery 워커는 컨테이너에서 실행된다. `.env`의
 | GET | `/api/v1/tasks` · `/schedules` · `/memos` | Bearer | 내 할 일·일정·메모 목록 |
 | GET · PATCH · DELETE | `/api/v1/{tasks\|schedules\|memos}/{id}` | Bearer | 단건 조회·수정·삭제 (남의 것은 없는 것과 같은 404) |
 | PATCH | `/api/v1/tasks/{id}/complete` | Bearer | 할 일 완료 |
+| POST | `/api/v1/{tasks\|schedules\|memos}/{id}/convert` | Bearer | 종류 바꾸기 → 201 (일정으로 바꿀 때는 시작 시각 필수) |
 
 로그인은 JSON이 아니라 OAuth2 form 형식이며, `username` 필드에 이메일을
 넣는다.
