@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from pydantic import AwareDatetime
 
 # app
 from app.api.deps import get_current_user, get_db
@@ -18,10 +19,12 @@ async def list_schedules(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     past: bool = Query(default=False, description="False(기본)면 앞으로의 일정, True이면 지난 일정"),
+    start_from: AwareDatetime | None = Query(default=None, description="이 시각부터(포함). 기간을 주면 past는 보지 않는다"),
+    start_to: AwareDatetime | None = Query(default=None, description="이 시각 전까지(포함하지 않음)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ScheduleResponse]:
-    schedules = await list_user_schedules(db, current_user.id, limit=limit, offset=offset, past=past)
+    schedules = await list_user_schedules(db, current_user.id, limit=limit, offset=offset, past=past, start_from=start_from, start_to=start_to)
     result = []
     for s in schedules:
         result.append(ScheduleResponse.model_validate(s))

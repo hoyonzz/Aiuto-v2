@@ -1,5 +1,6 @@
 import uuid
 
+from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,10 +18,12 @@ router = APIRouter()
 async def list_tasks(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    due_from: date | None = Query(default=None, description="마감일이 이날부터(포함)"),
+    due_to: date | None = Query(default=None, description="마감일이 이날까지(포함)"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[TaskResponse]:
-    tasks = await list_user_tasks(db, current_user.id, limit=limit, offset=offset)
+    tasks = await list_user_tasks(db, current_user.id, limit=limit, offset=offset, due_from=due_from, due_to=due_to)
     result = []
     for t in tasks:
         result.append(TaskResponse.model_validate(t))

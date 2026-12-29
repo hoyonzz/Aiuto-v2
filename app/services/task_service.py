@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 # SQLAlchemy
 from sqlalchemy import select, update
@@ -29,10 +30,17 @@ async def list_user_tasks(
     user_id: uuid.UUID,
     limit: int,
     offset: int,
+    due_from: date | None = None,
+    due_to: date | None = None,
 ) -> list[Task]:
     stmt = select(Task).where(
-        Task.user_id == user_id
-    ).order_by(Task.due_date.asc().nulls_last(), Task.created_at.desc(), Task.id).limit(limit).offset(offset)
+        Task.user_id == user_id,
+    )
+    if due_from is not None:
+        stmt = stmt.where(Task.due_date >= due_from)
+    if due_to is not None:
+        stmt = stmt.where(Task.due_date <= due_to)
+    stmt = stmt.order_by(Task.due_date.asc().nulls_last(), Task.created_at.desc(), Task.id).limit(limit).offset(offset)
     result = await session.execute(stmt)
     return list(result.scalars().all())
     
