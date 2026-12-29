@@ -114,3 +114,20 @@ def test_list_upcoming_ordered_by_start_at(client, a_schedule):
     assert res.status_code == 200
     titles = [s["title"] for s in res.json()]
     assert titles == ["치과 예약", "면접", "여행"]
+
+# 기간 조회: 시작 시각은 포함하고 끝 시각은 포함하지 않는다.
+def test_list_range_includes_start_excludes_end(client, a_schedule):
+    kst = timezone(timedelta(hours=9))
+    with get_sync_db() as session:
+        session.add_all([
+            Schedule(user_id=a_schedule["a"], title="월요일 0시", start_at=datetime(2026, 11, 2, 0, 0, tzinfo=kst)),
+            Schedule(user_id=a_schedule["a"], title="일요일 밤", start_at=datetime(2026, 11, 8, 23, 59, tzinfo=kst)),
+            Schedule(user_id=a_schedule["a"], title="다음 주 월요일 0시", start_at=datetime(2026, 11, 9, 0, 0, tzinfo=kst)),
+        ])
+    res = client.get(
+        BASE,
+        params={"start_from": "2026-11-02T00:00:00+09:00", "start_to": "2026-11-09T00:00:00+09:00"},
+        headers=auth_header(a_schedule["a"]),
+    )
+    assert res.status_code == 200
+    assert [s["title"] for s in res.json()] == ["월요일 0시", "일요일 밤"]

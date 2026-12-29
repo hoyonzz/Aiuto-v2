@@ -32,12 +32,21 @@ async def list_user_schedules(
     limit: int,
     offset: int,
     past: bool,
+    start_from: datetime | None = None,
+    start_to: datetime | None = None,
 ) -> list[Schedule]:
     now = datetime.now(timezone.utc)
     stmt = select(Schedule).where(
         Schedule.user_id == user_id
     )
-    if not past: # 지금 기준으로 오름차순
+    if start_from is not None or start_to is not None:
+    # 기간을 주면 past는 보지 않음
+        if start_from is not None:
+            stmt = stmt.where(Schedule.start_at >= start_from)
+        if start_to is not None:
+            stmt = stmt.where(Schedule.start_at < start_to)
+        stmt = stmt.order_by(Schedule.start_at.asc(), Schedule.id)
+    elif not past: # 지금 기준으로 오름차순
         stmt = stmt.where(Schedule.start_at >= now).order_by(Schedule.start_at.asc(), Schedule.id)
     else:
         stmt = stmt.where(Schedule.start_at < now).order_by(Schedule.start_at.desc(), Schedule.id)
