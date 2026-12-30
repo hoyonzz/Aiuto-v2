@@ -33,7 +33,7 @@ async def list_user_memos(
 ) -> list[Memo]:
     stmt = select(Memo).where(
         Memo.user_id == user_id
-    ).order_by(Memo.created_at.desc(), Memo.id).limit(limit).offset(offset)
+    ).order_by(Memo.is_pinned.desc(), Memo.created_at.desc(), Memo.id).limit(limit).offset(offset)
     result = await session.execute(stmt)
     return list(result.scalars().all())
 

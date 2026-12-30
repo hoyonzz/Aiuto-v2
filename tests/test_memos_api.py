@@ -1,10 +1,11 @@
 from datetime import datetime
 
 from app.core.security import create_access_token
+from app.core.db import get_sync_db
+from app.models.memo import Memo
 
 
 BASE = "/api/v1/memos"
-
 
 
 def auth_header(user_id) -> dict:
@@ -108,3 +109,41 @@ def test_delete_my_memo_clears_job_ref(client, a_memo):
     job = client.get(f"/api/v1/ai/jobs/{a_memo['job']}", headers=headers).json()
     assert job['result_ref_type'] == "memo"
     assert job['result_ref_id'] is None
+
+def test_patch_only_pin_keeps_content(client, a_memo):
+    res = client.patch(
+        f"{BASE}/{a_memo['memo']}",
+        json={"is_pinned": True},
+        headers=auth_header(a_memo['a']),
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["is_pinned"] is True
+    assert body["content"] == "오늘 회의 결정: 예산 300만"
+
+def test_patch_only_content_keeps_pin(client, a_memo):
+    url = f"{BASE}/{a_memo['memo']}"
+    headers = auth_header(a_memo["a"])
+    client.patch(url, json={"is_pinned": True}, headers=headers)
+
+    res = client.patch(url,
+        json={"content": "오늘 회의 결정: 예산 500만"},
+        headers=headers)
+    
+    assert res.status_code == 200
+    body = res.json()
+    assert body["is_pinned"] is True
+    assert body["content"] == "오늘 회의 결정: 예산 500만"
+
+def test_list_shows_pinned_first(client, a_memo):
+    headers = auth_header(a_memo["a"])
+    with get_sync_db() as session:
+        session.add(Memo(user_id=a_memo["a"], content="나중에 쓴 메모"))
+
+    before = client.get(BASE, headers=headers).json()
+    assert before[0]["content"] == "나중에 쓴 메모"
+
+    client.patch(f"{BASE}/{a_memo['memo']}", json={"is_pinned": True}, headers=headers)
+
+    after = client.get(BASE, headers=headers).json()
+    assert after[0]["content"] == "오늘 회의 결정: 예산 300만"

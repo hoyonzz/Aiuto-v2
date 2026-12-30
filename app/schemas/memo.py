@@ -24,7 +24,7 @@ class MemoResponse(BaseModel):
     )
     is_pinned: bool = Field(
         ...,
-        description="고정 여부(true면 고정, false면 해제),"
+        description="고정 여부(true면 고정, false면 해제)",
     )
 
 class MemoUpdate(BaseModel):
