@@ -43,7 +43,9 @@ async def update_user_memo(
     memo: Memo,
     data: MemoUpdate,
 ) -> Memo:
-    memo.content = data.content
+    changes = data.model_dump(exclude_unset=True)
+    for field, value in changes.items():
+        setattr(memo, field, value)
     await session.commit()
     await session.refresh(memo)
     return memo
