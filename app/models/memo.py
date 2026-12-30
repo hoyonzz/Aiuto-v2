@@ -19,6 +19,11 @@ class Memo(Base, UUIDPrimaryKeyMixin, TimeStampMixin):
     content: Mapped[str] = mapped_column(
         sa.Text, nullable=False
     )
+    is_pinned: Mapped[bool] = mapped_column(
+        sa.Boolean,
+        nullable=False,
+        server_default=sa.false(),
+    )
 
     __table_args__ = (
         sa.Index("ix_memos_user_id_created_at", "user_id", "created_at"),
