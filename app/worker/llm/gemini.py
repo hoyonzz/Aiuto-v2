@@ -103,7 +103,7 @@ class GeminiClient:
             raise TransientLLMError(f"Gemini 네트워크 오류: {e}") from e
         
         except APIError as e:
-            if e.code in (429, 500, 502, 503, 504):
+            if e.code in (408, 429, 500, 502, 503, 504):
                 raise TransientLLMError(f"Gemini 일시적 오류 [{e.code}]: {e}") from e
             raise PermanentLLMError(
                 f"Gemini API 영구적 오류 ({e.code}): {e}"
